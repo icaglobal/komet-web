@@ -33,6 +33,7 @@ repository of the nearest `.mvn` root, and this subproject's own one goes stale
 
 See `.claude/standards/` (after `mvn validate`) for full standards.
 See `CLAUDE-komet-web.md` for project-specific notes.
+
 <!-- BEGIN ike-managed: standards-pointer -->
 
 ## IKE Build Standards
