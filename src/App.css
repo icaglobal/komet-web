@@ -1,5 +1,5 @@
+/* The whole window, less a margin: the navigator's tree and details, and the wide tables, use it. */
 #root {
-  max-width: 1280px;
   margin: 0 auto;
   padding: 2rem;
 }
@@ -492,6 +492,32 @@
 
 .descendants-button:hover {
   background-color: #5a6268;
+}
+
+.navigator-button {
+  background-color: #0f766e;
+  color: white;
+}
+
+.navigator-button:hover {
+  background-color: #115e59;
+}
+
+/* Komet desktop's crosshair: open the navigator down to this concept */
+.show-in-navigator {
+  margin-top: 0.4rem;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.85rem;
+  background: none;
+  border: 1px solid #0f766e;
+  border-radius: 4px;
+  color: #0f766e;
+  cursor: pointer;
+}
+
+.show-in-navigator:hover {
+  background-color: #0f766e;
+  color: white;
 }
 
 /* Semantics View */
@@ -2060,7 +2086,8 @@
 
 .patterns-layout {
   display: grid;
-  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+  /* The same column as the navigator's concept tree. */
+  grid-template-columns: var(--navigator-width, 300px) minmax(0, 1fr);
   gap: 1.5rem;
   align-items: start;
   text-align: left;
@@ -2107,6 +2134,7 @@
   text-align: left;
   padding: 0.4rem 0.5rem;
   font-size: 0.9rem;
+  line-height: 1.35;
   background: none;
   border: none;
   border-radius: 4px;
@@ -2609,4 +2637,336 @@
 .concept-picker-status.is-error {
   color: #c00;
   font-style: normal;
+}
+
+/* Navigator: the concept hierarchy beside the picked concept's details */
+.navigator-panel {
+  width: 100%;
+}
+
+/* One left column for the switch, the concept tree and the Patterns list: the width the tree's
+   handle is dragged to (--navigator-width, set by the panel). */
+.navigator-switch-row,
+.navigator-layout {
+  display: grid;
+  grid-template-columns: var(--navigator-width, 300px) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+  text-align: left;
+}
+
+/* display: grid above would otherwise win over the hidden attribute. */
+.navigator-layout[hidden] {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .navigator-switch-row,
+  .navigator-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.navigator-tree-frame {
+  position: sticky;
+  top: 1rem;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 2rem);
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+}
+
+.navigator-tree {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0.5rem;
+}
+
+/* The parent of what is scrolled into view, pinned over the top of the tree as Komet desktop
+   pins it. */
+.navigator-pinned {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  padding-top: 0.25rem;
+  padding-right: 0.5rem;
+  padding-bottom: 0.25rem;
+  background-color: #fff;
+  border-bottom: 1px solid #e5e7eb;
+  border-radius: 6px 6px 0 0;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+}
+
+/* Drag (or focus and use the arrow keys) to widen or narrow the hierarchy. */
+.navigator-resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: calc(-0.75rem - 3px);
+  width: 6px;
+  border-radius: 3px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.navigator-resize:hover,
+.navigator-resize:focus-visible {
+  background-color: #99d5cf;
+  outline: none;
+}
+
+@media (max-width: 760px) {
+  .navigator-resize {
+    display: none;
+  }
+}
+
+.navigator-tree ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* A fixed width, centered over the column: widening the column moves it, not stretches it. */
+.navigator-switch {
+  justify-self: center;
+  width: 16rem;
+  max-width: 100%;
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+  padding: 0.25rem;
+  background-color: #e5e7eb;
+  border-radius: 8px;
+}
+
+.navigator-switch-option {
+  flex: 1;
+  min-width: 0;
+  padding: 0.35rem 1rem;
+  font-size: 0.95rem;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: #4b5563;
+  cursor: pointer;
+}
+
+.navigator-switch-option.active {
+  background-color: #fff;
+  color: #213547;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.navigator-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.1rem;
+}
+
+.navigator-toggle {
+  flex: none;
+  width: 1.4rem;
+  padding: 0.4rem 0;
+  /* The full-size ▶ / ▼ the search results' match expander uses, at its size. */
+  font-size: 0.8rem;
+  line-height: 1.35;
+  background: none;
+  border: none;
+  color: #6c757d;
+  cursor: pointer;
+}
+
+.navigator-toggle:disabled {
+  cursor: default;
+}
+
+/* Komet desktop's minus: a concept with no children */
+.navigator-toggle.leaf {
+  color: #9ca3af;
+  font-size: 0.95rem;
+}
+
+/* Rows as the Patterns list draws them: same padding, type, hover and pick. */
+.navigator-concept {
+  flex: 1;
+  min-width: 0;
+  padding: 0.4rem 0.5rem;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  text-align: left;
+  /* One line, as in Komet desktop: a name too long for the column ends in "…", and shows whole
+     on hover; the column's handle widens it. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  color: #213547;
+  cursor: pointer;
+}
+
+.navigator-concept:hover {
+  background-color: #f0fdfa;
+}
+
+.navigator-concept.active {
+  background-color: #0f766e;
+  color: white;
+}
+
+.navigator-note {
+  font-size: 0.8rem;
+  font-style: italic;
+  color: #6c757d;
+}
+
+.navigator-note.error {
+  font-style: normal;
+  color: #c00;
+}
+
+.navigator-detail {
+  min-width: 0;
+}
+
+.navigator-detail .semantics-view .concept-detail-header {
+  margin-top: 0;
+}
+
+/* Axioms, drawn the way Komet desktop's concept view draws them */
+.axiom-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  text-align: left;
+}
+
+.axiom-heading {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #4b5563;
+}
+
+.axiom-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.axiom-concept,
+.axiom-group-label {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  background-color: #fff;
+  font-size: 0.95rem;
+}
+
+.axiom-root {
+  font-weight: 500;
+}
+
+.axiom-symbol {
+  color: #6b7280;
+}
+
+.axiom-root-body,
+.axiom-set-body,
+.axiom-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-left: 1.25rem;
+}
+
+.axiom-set {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-left: 0.6rem;
+  border-left: 3px solid #ea580c;
+}
+
+.axiom-set-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #4b5563;
+}
+
+.axiom-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.axiom-properties {
+  margin-left: 0.6rem;
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.axiom-raw {
+  margin: 0;
+  padding: 0.6rem;
+  overflow-x: auto;
+  background-color: #f8f9fa;
+  border-radius: 4px;
+  font-size: 0.8rem;
+}
+
+/* Loading: a spinning ring beside what is loading */
+.loading-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  color: #666;
+  font-style: italic;
+}
+
+.loading-status.small {
+  margin: 0.25rem 0;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+}
+
+.spinner {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 2px solid #cbd5e1;
+  border-top-color: #0f766e;
+  border-radius: 50%;
+  animation: spinner-turn 0.8s linear infinite;
+}
+
+.loading-status.small .spinner {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+@keyframes spinner-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+    border-color: #0f766e;
+  }
 }

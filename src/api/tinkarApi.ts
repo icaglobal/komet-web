@@ -479,6 +479,29 @@ export async function kgGetChildren(
   return response.json();
 }
 
+/** The concepts from the root down to this one, root first, as Show in Navigator opens them. */
+export async function kgGetLineage(
+  conceptId: string,
+  coords?: CoordinateOverrideParams,
+): Promise<ConceptSearchResponse> {
+  const params = new URLSearchParams({ conceptId });
+  appendCoordinateParams(params, coords);
+
+  const response = await authFetch(`${KG_API_BASE_URL}/lineage?${params}`, {
+    method: 'GET',
+    headers: { accept: '*/*' },
+  });
+
+  if (response.status === 404) {
+    throw new Error('This tinkar-service is too old to show a concept in the navigator: update it');
+  }
+  if (!response.ok) {
+    throw new Error(`API error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
 export async function kgGetDescendants(
   conceptId: string,
   coords?: CoordinateOverrideParams,

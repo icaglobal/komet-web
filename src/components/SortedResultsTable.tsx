@@ -5,10 +5,11 @@ interface SortedResultsTableProps {
   searchData: ConceptSearchWithSortResponse;
   onViewSemantics?: (conceptId: string, conceptName?: string) => void;
   onViewDescendants?: (conceptId: string, conceptName?: string) => void;
+  onShowInNavigator?: (conceptId: string, conceptName?: string) => void;
   showInactive?: boolean;
 }
 
-export function SortedResultsTable({ searchData, onViewSemantics, onViewDescendants, showInactive = false }: SortedResultsTableProps) {
+export function SortedResultsTable({ searchData, onViewSemantics, onViewDescendants, onShowInNavigator, showInactive = false }: SortedResultsTableProps) {
   const [expandedConcepts, setExpandedConcepts] = useState<Set<string>>(new Set());
 
   const isGroupedMode = searchData.sortBy === 'TOP_COMPONENT' || searchData.sortBy === 'TOP_COMPONENT_ALPHA';
@@ -105,6 +106,14 @@ export function SortedResultsTable({ searchData, onViewSemantics, onViewDescenda
                         Descendants
                       </button>
                     )}
+                    {onShowInNavigator && (
+                      <button
+                        className="action-button navigator-button"
+                        onClick={() => onShowInNavigator(conceptId, group.fullyQualifiedName)}
+                      >
+                        Navigator
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -185,6 +194,14 @@ export function SortedResultsTable({ searchData, onViewSemantics, onViewDescenda
                       onClick={() => onViewDescendants(result.publicId[0], result.fullyQualifiedName)}
                     >
                       Descendants
+                    </button>
+                  )}
+                  {onShowInNavigator && (
+                    <button
+                      className="action-button navigator-button"
+                      onClick={() => onShowInNavigator(result.publicId[0], result.fullyQualifiedName)}
+                    >
+                      Navigator
                     </button>
                   )}
                 </td>

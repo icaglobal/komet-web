@@ -10,7 +10,9 @@ import { CoordinatesPanel } from './components/CoordinatesPanel';
 import { CreateConceptPanel } from './components/CreateConceptPanel';
 import { ReasonerPanel } from './components/ReasonerPanel';
 import { ChangesetPanel } from './components/ChangesetPanel';
-import { PatternsPanel } from './components/PatternsPanel';
+import { NavigatorPanel } from './components/NavigatorPanel';
+import { lineageOf, type NavigatorReveal } from './components/navigator';
+import { Spinner } from './components/Spinner';
 import { LoginPanel } from './components/LoginPanel';
 import { PoweredByIke } from './components/PoweredByIke';
 import kometLogo from './assets/komet-logo.png';
@@ -18,14 +20,15 @@ import { getAuthStatus, conceptSearchWithSort, getDescendants, kgGetSemantics, r
 import type { SearchSortOption } from './api/types';
 import './App.css';
 
-type ViewMode = 'search' | 'descendants' | 'semantics' | 'test-runner' | 'coordinates' | 'create-concept' | 'reasoner' | 'changesets' | 'patterns';
+type ViewMode = 'navigator' | 'search' | 'descendants' | 'semantics' | 'test-runner' | 'coordinates' | 'create-concept' | 'reasoner' | 'changesets';
 
 /** The sections along the top. A concept's descendants and semantics open within a tab, not as one. */
-type TabId = 'search' | 'patterns' | 'create-concept' | 'coordinates' | 'reasoner' | 'changesets' | 'test-runner';
+type TabId = 'navigator' | 'search' | 'create-concept' | 'coordinates' | 'reasoner' | 'changesets' | 'test-runner';
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'search', label: 'Search' },
-  { id: 'patterns', label: 'Patterns' },
+  // As in Komet desktop: concepts and patterns, switched between within it.
+  { id: 'navigator', label: 'Navigator' },
   { id: 'create-concept', label: 'New Concept' },
   { id: 'coordinates', label: 'Coordinates' },
   { id: 'reasoner', label: 'Reasoner' },
@@ -48,9 +51,15 @@ function App() {
   const [selectedConceptId, setSelectedConceptId] = useState<string | null>(null);
   const [selectedConceptName, setSelectedConceptName] = useState<string>('');
   const [newDescendantName, setNewDescendantName] = useState<string>('');
-  // Where the semantics view was opened from, so Back returns there: the Patterns panel stays
-  // mounted underneath, keeping its pattern, page and filter.
+  // Where the semantics view was opened from, so Back returns there: the navigator's Patterns side
+  // stays mounted underneath, keeping its pattern, page and filter.
   const [semanticsFrom, setSemanticsFrom] = useState<'search' | 'patterns'>('search');
+  // The navigator stays mounted once opened, so leaving the tab keeps its open branches and picks.
+  const [navigatorOpened, setNavigatorOpened] = useState(false);
+  // Show in Navigator: the latest line to open, and why the last one could not be shown.
+  const [reveal, setReveal] = useState<NavigatorReveal | null>(null);
+  const [revealProblem, setRevealProblem] = useState<string | null>(null);
+  const [revealing, setRevealing] = useState(false);
 
   const queryClient = useQueryClient();
 
@@ -141,9 +150,32 @@ function App() {
     setViewMode('semantics');
   };
 
+  // As Komet desktop's "show in navigator": open the tree down to the concept and pick it.
+  const handleShowInNavigator = async (conceptId: string, conceptName?: string) => {
+    const name = conceptName || conceptId;
+    setRevealing(true);
+    setRevealProblem(null);
+    try {
+      const line = await queryClient.fetchQuery({
+        queryKey: ['navigator-lineage', conceptId],
+        queryFn: () => lineageOf(conceptId, name),
+        staleTime: 60_000,
+      });
+      setReveal({ line, nonce: Date.now() });
+      setNavigatorOpened(true);
+      setSelectedConceptId(null);
+      setSelectedConceptName('');
+      setViewMode('navigator');
+    } catch (e) {
+      setRevealProblem(e instanceof Error ? e.message : `Could not show ${name} in the navigator`);
+    } finally {
+      setRevealing(false);
+    }
+  };
+
   const handleBack = () => {
     if (viewMode === 'semantics' && semanticsFrom === 'patterns') {
-      setViewMode('patterns');
+      setViewMode('navigator');
       setSelectedConceptId(null);
       setSelectedConceptName('');
       return;
@@ -183,10 +215,12 @@ function App() {
     viewMode === 'descendants' || (viewMode === 'semantics' && semanticsFrom === 'search')
       ? 'search'
       : viewMode === 'semantics'
-        ? 'patterns'
+        ? 'navigator'
         : viewMode;
 
   const openTab = (tab: TabId) => {
+    if (tab === 'navigator') setNavigatorOpened(true);
+    setRevealProblem(null);
     setSelectedConceptId(null);
     setSelectedConceptName('');
     setViewMode(tab);
@@ -232,7 +266,7 @@ function App() {
       </header>
 
       <main className="app-main">
-        {viewMode !== 'test-runner' && viewMode !== 'coordinates' && viewMode !== 'create-concept' && viewMode !== 'reasoner' && viewMode !== 'changesets' && viewMode !== 'patterns'
+        {viewMode !== 'test-runner' && viewMode !== 'navigator' && viewMode !== 'coordinates' && viewMode !== 'create-concept' && viewMode !== 'reasoner' && viewMode !== 'changesets'
           && !(viewMode === 'semantics' && semanticsFrom === 'patterns') && (
           <SearchBox onSearch={handleSearch} isLoading={isLoading} />
         )}
@@ -261,6 +295,9 @@ function App() {
             </button>
           </div>
         )}
+
+        {revealing && <Spinner label="Finding it in the navigator…" />}
+        {revealProblem && <div className="error-message">{revealProblem}</div>}
 
         {isError && (
           <div className="error-message">
@@ -342,9 +379,10 @@ function App() {
                 conceptName={selectedConceptName}
                 conceptId={selectedConceptId!}
                 onBack={handleBack}
+                onShowInNavigator={() => handleShowInNavigator(selectedConceptId!, selectedConceptName)}
               />
             )}
-            {isSemanticsLoading && <p className="loading">Loading semantics...</p>}
+            {isSemanticsLoading && <Spinner label="Loading semantics…" />}
           </>
         )}
 
@@ -361,6 +399,7 @@ function App() {
                 searchData={searchData}
                 onViewSemantics={handleViewSemantics}
                 onViewDescendants={handleViewDescendants}
+                onShowInNavigator={handleShowInNavigator}
                 showInactive={showInactive}
               />
             )}
@@ -369,6 +408,12 @@ function App() {
               <p className="instructions">Enter a search term to find Tinkar concepts</p>
             )}
           </>
+        )}
+
+        {navigatorOpened && (
+          <div hidden={viewMode !== 'navigator'}>
+            <NavigatorPanel onViewMemberSemantics={handleViewMemberSemantics} reveal={reveal} />
+          </div>
         )}
 
         {viewMode === 'test-runner' && (
@@ -391,11 +436,6 @@ function App() {
           <ChangesetPanel />
         )}
 
-        {(viewMode === 'patterns' || (viewMode === 'semantics' && semanticsFrom === 'patterns')) && (
-          <div hidden={viewMode !== 'patterns'}>
-            <PatternsPanel onViewSemantics={handleViewMemberSemantics} />
-          </div>
-        )}
       </main>
     </div>
   );

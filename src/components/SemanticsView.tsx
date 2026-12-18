@@ -7,6 +7,9 @@ import type {
   SemanticChangeHistory,
 } from '../api/types';
 import { kgGetChildren, kgGetConceptChangeHistory } from '../api/tinkarApi';
+import { AxiomTree } from './AxiomView';
+import { stampDay, stampTime } from './stampTime';
+import { Spinner } from './Spinner';
 
 type ConceptDetailTab = 'descriptions' | 'general' | 'axioms' | 'hierarchy' | 'history';
 
@@ -14,7 +17,17 @@ type ConceptDetailTab = 'descriptions' | 'general' | 'axioms' | 'hierarchy' | 'h
 
 function isAxiomPattern(name: string | null | undefined): boolean {
   const lower = (name ?? '').toLowerCase();
-  return lower.includes('axiom') || lower.includes('el++') || lower.includes('terminological');
+  // Tinkar's own names are "Stated definition pattern" and "Inferred definition pattern".
+  return lower.includes('axiom') || lower.includes('el++') || lower.includes('terminological')
+    || lower.includes('definition pattern');
+}
+
+/** Komet desktop's heading for an axiom pattern, and where it sorts: inferred before stated. */
+function axiomHeading(name: string): { heading: string; order: number } {
+  const lower = name.toLowerCase();
+  if (lower.includes('inferred')) return { heading: 'EL++ inferred terminological axioms', order: 0 };
+  if (lower.includes('stated')) return { heading: 'EL++ stated terminological axioms', order: 1 };
+  return { heading: name, order: 2 };
 }
 
 function isNavigationPattern(name: string | null | undefined): boolean {
@@ -41,8 +54,8 @@ function fieldAt(semantic: SemanticInfo, index: number): string {
 }
 
 /**
- * Descriptions grouped the way Komet's concept view groups them — definition, fully qualified
- * names, then other names — with each entry annotated by case significance and language.
+ * Descriptions grouped the way Komet's concept view groups them — fully qualified names, other
+ * names, then the definition — with each entry annotated by case significance and language.
  */
 function DescriptionsTab({ semantics }: { semantics: SemanticInfo[] }) {
   const descriptions = semantics.filter((s) => isDescriptionPattern(s.patternName));
@@ -77,7 +90,7 @@ function DescriptionsTab({ semantics }: { semantics: SemanticInfo[] }) {
               {fieldAt(entry, DESCRIPTION_FIELD.CASE_SIGNIFICANCE)}
               {' · '}
               {fieldAt(entry, DESCRIPTION_FIELD.LANGUAGE)}
-              {entry.stamp?.formattedTime ? ` · Added ${entry.stamp.formattedTime.slice(0, 10)}` : ''}
+              {entry.stamp ? ` · Added ${stampDay(entry.stamp.time, entry.stamp.formattedTime)}` : ''}
             </div>
           </div>
         ))}
@@ -86,9 +99,9 @@ function DescriptionsTab({ semantics }: { semantics: SemanticInfo[] }) {
 
   return (
     <div className="semantics-groups">
-      {section('Definition', definitions)}
       {section('Fully qualified names', fullyQualified)}
       {section('Other names', otherNames)}
+      {section('Definition', definitions)}
     </div>
   );
 }
@@ -124,7 +137,7 @@ function SemanticCard({ semantic }: { semantic: SemanticInfo }) {
         <div className="semantic-stamp">
           {[
             { label: 'Status', value: semantic.stamp.status },
-            { label: 'Time',   value: semantic.stamp.formattedTime },
+            { label: 'Time',   value: stampTime(semantic.stamp.time, semantic.stamp.formattedTime) },
             { label: 'Author', value: semantic.stamp.author },
             { label: 'Module', value: semantic.stamp.module },
             { label: 'Path',   value: semantic.stamp.path   },
@@ -187,14 +200,28 @@ function GeneralTab({ semantics }: { semantics: SemanticInfo[] }) {
 
 // ── Tab: Axioms ──────────────────────────────────────────────────────
 
-function AxiomsTab({ semantics }: { semantics: SemanticInfo[] }) {
-  const filtered = semantics.filter((s) => isAxiomPattern(s.patternName));
+function AxiomsTab({ semantics, conceptName }: { semantics: SemanticInfo[]; conceptName: string }) {
+  const axioms = semantics
+    .filter((s) => isAxiomPattern(s.patternName))
+    .map((s) => ({ semantic: s, ...axiomHeading(s.patternName) }))
+    .sort((a, b) => a.order - b.order);
 
-  if (filtered.length === 0) {
-    return <p className="no-results">No axiom semantics found for this concept.</p>;
+  if (axioms.length === 0) {
+    return <p className="no-results">No axioms found for this concept.</p>;
   }
 
-  return <SemanticPatternGroups semantics={filtered} />;
+  return (
+    <div className="semantics-groups">
+      {axioms.map(({ semantic, heading }) => (
+        <div key={semantic.semanticId} className="axiom-section">
+          <h3 className="axiom-heading">{heading}</h3>
+          {semantic.fields.map((field) => (
+            <AxiomTree key={field.index} text={field.value ?? ''} conceptName={conceptName} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 // ── Tab: Hierarchy ───────────────────────────────────────────────────
@@ -252,7 +279,7 @@ function HierarchyTab({ conceptId, semantics }: { conceptId: string; semantics: 
           {childrenData?.success && ` (${childrenData.totalCount})`}
         </h3>
 
-        {childrenLoading && <p className="loading">Loading children…</p>}
+        {childrenLoading && <Spinner label="Loading children…" />}
 
         {childrenData && !childrenData.success && (
           <p className="error-message">{childrenData.errorMessage || 'Failed to load children.'}</p>
@@ -293,8 +320,7 @@ function HierarchyTab({ conceptId, semantics }: { conceptId: string; semantics: 
 function VersionChangeEntry({ change }: { change: VersionChange }) {
   const [expanded, setExpanded] = useState(false);
   const { stamp, fieldChanges } = change;
-  const timeDisplay =
-    stamp.formattedTime || (stamp.time ? new Date(stamp.time).toLocaleString() : 'Unknown time');
+  const timeDisplay = stampTime(stamp.time, stamp.formattedTime);
   const statusClass = stamp.status?.toLowerCase().replace(/\s+/g, '-') ?? 'unknown';
 
   return (
@@ -363,7 +389,7 @@ function HistoryTab({ conceptId }: { conceptId: string }) {
     queryFn: () => kgGetConceptChangeHistory(conceptId),
   });
 
-  if (isLoading) return <p className="loading">Loading change history…</p>;
+  if (isLoading) return <Spinner label="Loading change history…" />;
   if (isError)   return <p className="error-message">Failed to load change history.</p>;
   if (!data)     return null;
   if (!data.success) {
@@ -402,10 +428,13 @@ interface SemanticsViewProps {
   data: ConceptSemanticsResponse;
   conceptName: string;
   conceptId: string;
-  onBack: () => void;
+  /** Leave out where there is nothing to go back to, as in the navigator. */
+  onBack?: () => void;
+  /** Opens the navigator's tree down to this concept; left out in the navigator itself. */
+  onShowInNavigator?: () => void;
 }
 
-export function SemanticsView({ data, conceptName, conceptId, onBack }: SemanticsViewProps) {
+export function SemanticsView({ data, conceptName, conceptId, onBack, onShowInNavigator }: SemanticsViewProps) {
   const [activeTab, setActiveTab] = useState<ConceptDetailTab>('descriptions');
 
   const axiomCount = data.semantics.filter((s) => isAxiomPattern(s.patternName)).length;
@@ -421,20 +450,27 @@ export function SemanticsView({ data, conceptName, conceptId, onBack }: Semantic
 
   return (
     <div className="semantics-view">
-      <button className="back-button" onClick={onBack}>
-        &larr; Back to search results
-      </button>
+      {onBack && (
+        <button className="back-button" onClick={onBack}>
+          &larr; Back to search results
+        </button>
+      )}
 
       <div className="concept-detail-header">
         <div className="concept-identity">
           <h2 className="results-title">{conceptName}</h2>
-          <p className="concept-id-display">ID: {data.conceptId}</p>
+          <p className="concept-id-display">Komet ID: {data.conceptId}</p>
+          {onShowInNavigator && (
+            <button type="button" className="show-in-navigator" onClick={onShowInNavigator}>
+              <span aria-hidden="true">⌖</span> Show in Navigator
+            </button>
+          )}
         </div>
         {data.conceptStamp && (
           <dl className="concept-stamp">
             {[
               { label: 'Status', value: data.conceptStamp.status },
-              { label: 'Last Updated', value: data.conceptStamp.formattedTime },
+              { label: 'Last Updated', value: stampTime(data.conceptStamp.time, data.conceptStamp.formattedTime) },
               { label: 'Author', value: data.conceptStamp.author },
               { label: 'Module', value: data.conceptStamp.module },
               { label: 'Path', value: data.conceptStamp.path },
@@ -466,7 +502,7 @@ export function SemanticsView({ data, conceptName, conceptId, onBack }: Semantic
       <div className="detail-tab-content">
         {activeTab === 'descriptions' && <DescriptionsTab semantics={data.semantics} />}
         {activeTab === 'general'   && <GeneralTab   semantics={data.semantics} />}
-        {activeTab === 'axioms'    && <AxiomsTab    semantics={data.semantics} />}
+        {activeTab === 'axioms'    && <AxiomsTab    semantics={data.semantics} conceptName={conceptName} />}
         {activeTab === 'hierarchy' && <HierarchyTab conceptId={conceptId} semantics={data.semantics} />}
         {activeTab === 'history'   && <HistoryTab   conceptId={conceptId} />}
       </div>
