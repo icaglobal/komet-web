@@ -2060,7 +2060,8 @@
 
 .patterns-layout {
   display: grid;
-  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+  /* The same column as the navigator's concept tree. */
+  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
   gap: 1.5rem;
   align-items: start;
   text-align: left;
@@ -2107,6 +2108,7 @@
   text-align: left;
   padding: 0.4rem 0.5rem;
   font-size: 0.9rem;
+  line-height: 1.35;
   background: none;
   border: none;
   border-radius: 4px;
@@ -2609,4 +2611,223 @@
 .concept-picker-status.is-error {
   color: #c00;
   font-style: normal;
+}
+
+/* Navigator: the concept hierarchy beside the picked concept's details */
+.navigator-panel {
+  width: 100%;
+}
+
+.navigator-layout {
+  display: grid;
+  /* The same column as the Patterns list beside it, under Concepts | Patterns. */
+  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+  text-align: left;
+}
+
+/* display: grid above would otherwise win over the hidden attribute. */
+.navigator-layout[hidden] {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .navigator-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.navigator-tree {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 0.5rem;
+}
+
+.navigator-tree ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.navigator-switch {
+  display: inline-flex;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+  padding: 0.25rem;
+  background-color: #e5e7eb;
+  border-radius: 8px;
+}
+
+.navigator-switch-option {
+  min-width: 7rem;
+  padding: 0.35rem 1rem;
+  font-size: 0.95rem;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: #4b5563;
+  cursor: pointer;
+}
+
+.navigator-switch-option.active {
+  background-color: #fff;
+  color: #213547;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.navigator-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.1rem;
+}
+
+.navigator-toggle {
+  flex: none;
+  width: 1.3rem;
+  padding: 0.4rem 0;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  background: none;
+  border: none;
+  color: #6c757d;
+  cursor: pointer;
+}
+
+.navigator-toggle:disabled {
+  cursor: default;
+}
+
+/* Rows as the Patterns list draws them: same padding, type, hover and pick. */
+.navigator-concept {
+  flex: 1;
+  min-width: 0;
+  padding: 0.4rem 0.5rem;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  color: #213547;
+  cursor: pointer;
+}
+
+.navigator-concept:hover {
+  background-color: #f0fdfa;
+}
+
+.navigator-concept.active {
+  background-color: #0f766e;
+  color: white;
+}
+
+.navigator-note {
+  font-size: 0.8rem;
+  font-style: italic;
+  color: #6c757d;
+}
+
+.navigator-note.error {
+  font-style: normal;
+  color: #c00;
+}
+
+.navigator-detail {
+  min-width: 0;
+}
+
+.navigator-detail .semantics-view .concept-detail-header {
+  margin-top: 0;
+}
+
+/* Axioms, drawn the way Komet desktop's concept view draws them */
+.axiom-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  text-align: left;
+}
+
+.axiom-heading {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #4b5563;
+}
+
+.axiom-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.axiom-concept,
+.axiom-group-label {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  background-color: #fff;
+  font-size: 0.95rem;
+}
+
+.axiom-root {
+  font-weight: 500;
+}
+
+.axiom-symbol {
+  color: #6b7280;
+}
+
+.axiom-root-body,
+.axiom-set-body,
+.axiom-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-left: 1.25rem;
+}
+
+.axiom-set {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-left: 0.6rem;
+  border-left: 3px solid #ea580c;
+}
+
+.axiom-set-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #4b5563;
+}
+
+.axiom-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.axiom-properties {
+  margin-left: 0.6rem;
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.axiom-raw {
+  margin: 0;
+  padding: 0.6rem;
+  overflow-x: auto;
+  background-color: #f8f9fa;
+  border-radius: 4px;
+  font-size: 0.8rem;
 }

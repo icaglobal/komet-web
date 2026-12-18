@@ -10,7 +10,7 @@ import { CoordinatesPanel } from './components/CoordinatesPanel';
 import { CreateConceptPanel } from './components/CreateConceptPanel';
 import { ReasonerPanel } from './components/ReasonerPanel';
 import { ChangesetPanel } from './components/ChangesetPanel';
-import { PatternsPanel } from './components/PatternsPanel';
+import { NavigatorPanel } from './components/NavigatorPanel';
 import { LoginPanel } from './components/LoginPanel';
 import { PoweredByIke } from './components/PoweredByIke';
 import kometLogo from './assets/komet-logo.png';
@@ -18,14 +18,15 @@ import { getAuthStatus, conceptSearchWithSort, getDescendants, kgGetSemantics, r
 import type { SearchSortOption } from './api/types';
 import './App.css';
 
-type ViewMode = 'search' | 'descendants' | 'semantics' | 'test-runner' | 'coordinates' | 'create-concept' | 'reasoner' | 'changesets' | 'patterns';
+type ViewMode = 'navigator' | 'search' | 'descendants' | 'semantics' | 'test-runner' | 'coordinates' | 'create-concept' | 'reasoner' | 'changesets';
 
 /** The sections along the top. A concept's descendants and semantics open within a tab, not as one. */
-type TabId = 'search' | 'patterns' | 'create-concept' | 'coordinates' | 'reasoner' | 'changesets' | 'test-runner';
+type TabId = 'navigator' | 'search' | 'create-concept' | 'coordinates' | 'reasoner' | 'changesets' | 'test-runner';
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'search', label: 'Search' },
-  { id: 'patterns', label: 'Patterns' },
+  // As in Komet desktop: concepts and patterns, switched between within it.
+  { id: 'navigator', label: 'Navigator' },
   { id: 'create-concept', label: 'New Concept' },
   { id: 'coordinates', label: 'Coordinates' },
   { id: 'reasoner', label: 'Reasoner' },
@@ -48,9 +49,11 @@ function App() {
   const [selectedConceptId, setSelectedConceptId] = useState<string | null>(null);
   const [selectedConceptName, setSelectedConceptName] = useState<string>('');
   const [newDescendantName, setNewDescendantName] = useState<string>('');
-  // Where the semantics view was opened from, so Back returns there: the Patterns panel stays
-  // mounted underneath, keeping its pattern, page and filter.
+  // Where the semantics view was opened from, so Back returns there: the navigator's Patterns side
+  // stays mounted underneath, keeping its pattern, page and filter.
   const [semanticsFrom, setSemanticsFrom] = useState<'search' | 'patterns'>('search');
+  // The navigator stays mounted once opened, so leaving the tab keeps its open branches and picks.
+  const [navigatorOpened, setNavigatorOpened] = useState(false);
 
   const queryClient = useQueryClient();
 
@@ -143,7 +146,7 @@ function App() {
 
   const handleBack = () => {
     if (viewMode === 'semantics' && semanticsFrom === 'patterns') {
-      setViewMode('patterns');
+      setViewMode('navigator');
       setSelectedConceptId(null);
       setSelectedConceptName('');
       return;
@@ -183,10 +186,11 @@ function App() {
     viewMode === 'descendants' || (viewMode === 'semantics' && semanticsFrom === 'search')
       ? 'search'
       : viewMode === 'semantics'
-        ? 'patterns'
+        ? 'navigator'
         : viewMode;
 
   const openTab = (tab: TabId) => {
+    if (tab === 'navigator') setNavigatorOpened(true);
     setSelectedConceptId(null);
     setSelectedConceptName('');
     setViewMode(tab);
@@ -232,7 +236,7 @@ function App() {
       </header>
 
       <main className="app-main">
-        {viewMode !== 'test-runner' && viewMode !== 'coordinates' && viewMode !== 'create-concept' && viewMode !== 'reasoner' && viewMode !== 'changesets' && viewMode !== 'patterns'
+        {viewMode !== 'test-runner' && viewMode !== 'navigator' && viewMode !== 'coordinates' && viewMode !== 'create-concept' && viewMode !== 'reasoner' && viewMode !== 'changesets'
           && !(viewMode === 'semantics' && semanticsFrom === 'patterns') && (
           <SearchBox onSearch={handleSearch} isLoading={isLoading} />
         )}
@@ -371,6 +375,12 @@ function App() {
           </>
         )}
 
+        {navigatorOpened && (
+          <div hidden={viewMode !== 'navigator'}>
+            <NavigatorPanel onViewMemberSemantics={handleViewMemberSemantics} />
+          </div>
+        )}
+
         {viewMode === 'test-runner' && (
           <TestRunner />
         )}
@@ -391,11 +401,6 @@ function App() {
           <ChangesetPanel />
         )}
 
-        {(viewMode === 'patterns' || (viewMode === 'semantics' && semanticsFrom === 'patterns')) && (
-          <div hidden={viewMode !== 'patterns'}>
-            <PatternsPanel onViewSemantics={handleViewMemberSemantics} />
-          </div>
-        )}
       </main>
     </div>
   );
