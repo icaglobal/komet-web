@@ -4,6 +4,7 @@ import { listPatternMembers, listPatterns } from '../api/tinkarApi';
 import type { PatternMember, PatternSummary } from '../api/types';
 import { NewPatternForm } from './NewPatternForm';
 import { stampTime } from './stampTime';
+import { Spinner } from './Spinner';
 
 interface PatternsPanelProps {
   /** Opens a member's referenced component in the semantics view. */
@@ -105,7 +106,7 @@ export function PatternsPanel({ onViewSemantics }: PatternsPanelProps) {
             value={patternFilter}
             onChange={(e) => setPatternFilter(e.target.value)}
           />
-          {patterns.isLoading && <p className="loading">Loading patterns...</p>}
+          {patterns.isLoading && <Spinner label="Loading patterns…" />}
           {patterns.isError && (
             <div className="error-message">
               Error: {patterns.error instanceof Error ? patterns.error.message : 'Failed to load patterns'}
@@ -250,7 +251,7 @@ export function PatternsPanel({ onViewSemantics }: PatternsPanelProps) {
               {page && !page.success && (
                 <div className="error-message">Error: {page.errorMessage || 'Failed to load members'}</div>
               )}
-              {members.isLoading && <p className="loading">Loading members...</p>}
+              {members.isLoading && <Spinner label="Loading members…" />}
 
               {page?.success && (
                 <>

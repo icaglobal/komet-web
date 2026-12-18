@@ -11,6 +11,8 @@ import { CreateConceptPanel } from './components/CreateConceptPanel';
 import { ReasonerPanel } from './components/ReasonerPanel';
 import { ChangesetPanel } from './components/ChangesetPanel';
 import { NavigatorPanel } from './components/NavigatorPanel';
+import { lineageOf, type NavigatorReveal } from './components/navigator';
+import { Spinner } from './components/Spinner';
 import { LoginPanel } from './components/LoginPanel';
 import { PoweredByIke } from './components/PoweredByIke';
 import kometLogo from './assets/komet-logo.png';
@@ -54,6 +56,10 @@ function App() {
   const [semanticsFrom, setSemanticsFrom] = useState<'search' | 'patterns'>('search');
   // The navigator stays mounted once opened, so leaving the tab keeps its open branches and picks.
   const [navigatorOpened, setNavigatorOpened] = useState(false);
+  // Show in Navigator: the latest line to open, and why the last one could not be shown.
+  const [reveal, setReveal] = useState<NavigatorReveal | null>(null);
+  const [revealProblem, setRevealProblem] = useState<string | null>(null);
+  const [revealing, setRevealing] = useState(false);
 
   const queryClient = useQueryClient();
 
@@ -144,6 +150,29 @@ function App() {
     setViewMode('semantics');
   };
 
+  // As Komet desktop's "show in navigator": open the tree down to the concept and pick it.
+  const handleShowInNavigator = async (conceptId: string, conceptName?: string) => {
+    const name = conceptName || conceptId;
+    setRevealing(true);
+    setRevealProblem(null);
+    try {
+      const line = await queryClient.fetchQuery({
+        queryKey: ['navigator-lineage', conceptId],
+        queryFn: () => lineageOf(conceptId, name),
+        staleTime: 60_000,
+      });
+      setReveal({ line, nonce: Date.now() });
+      setNavigatorOpened(true);
+      setSelectedConceptId(null);
+      setSelectedConceptName('');
+      setViewMode('navigator');
+    } catch (e) {
+      setRevealProblem(e instanceof Error ? e.message : `Could not show ${name} in the navigator`);
+    } finally {
+      setRevealing(false);
+    }
+  };
+
   const handleBack = () => {
     if (viewMode === 'semantics' && semanticsFrom === 'patterns') {
       setViewMode('navigator');
@@ -191,6 +220,7 @@ function App() {
 
   const openTab = (tab: TabId) => {
     if (tab === 'navigator') setNavigatorOpened(true);
+    setRevealProblem(null);
     setSelectedConceptId(null);
     setSelectedConceptName('');
     setViewMode(tab);
@@ -265,6 +295,9 @@ function App() {
             </button>
           </div>
         )}
+
+        {revealing && <Spinner label="Finding it in the navigator…" />}
+        {revealProblem && <div className="error-message">{revealProblem}</div>}
 
         {isError && (
           <div className="error-message">
@@ -346,9 +379,10 @@ function App() {
                 conceptName={selectedConceptName}
                 conceptId={selectedConceptId!}
                 onBack={handleBack}
+                onShowInNavigator={() => handleShowInNavigator(selectedConceptId!, selectedConceptName)}
               />
             )}
-            {isSemanticsLoading && <p className="loading">Loading semantics...</p>}
+            {isSemanticsLoading && <Spinner label="Loading semantics…" />}
           </>
         )}
 
@@ -365,6 +399,7 @@ function App() {
                 searchData={searchData}
                 onViewSemantics={handleViewSemantics}
                 onViewDescendants={handleViewDescendants}
+                onShowInNavigator={handleShowInNavigator}
                 showInactive={showInactive}
               />
             )}
@@ -377,7 +412,7 @@ function App() {
 
         {navigatorOpened && (
           <div hidden={viewMode !== 'navigator'}>
-            <NavigatorPanel onViewMemberSemantics={handleViewMemberSemantics} />
+            <NavigatorPanel onViewMemberSemantics={handleViewMemberSemantics} reveal={reveal} />
           </div>
         )}
 

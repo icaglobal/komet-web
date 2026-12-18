@@ -16,6 +16,8 @@ export type SearchResult = {
   publicId: string[];
   descriptions: Descriptions;
   stamp: Stamp;
+  /** Sent by the children endpoint only, and by a service new enough to know it. */
+  hasChildren?: boolean;
 };
 
 export type ConceptSearchResponse = {

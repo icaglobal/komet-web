@@ -9,6 +9,7 @@ import type {
 import { kgGetChildren, kgGetConceptChangeHistory } from '../api/tinkarApi';
 import { AxiomTree } from './AxiomView';
 import { stampDay, stampTime } from './stampTime';
+import { Spinner } from './Spinner';
 
 type ConceptDetailTab = 'descriptions' | 'general' | 'axioms' | 'hierarchy' | 'history';
 
@@ -278,7 +279,7 @@ function HierarchyTab({ conceptId, semantics }: { conceptId: string; semantics: 
           {childrenData?.success && ` (${childrenData.totalCount})`}
         </h3>
 
-        {childrenLoading && <p className="loading">Loading children…</p>}
+        {childrenLoading && <Spinner label="Loading children…" />}
 
         {childrenData && !childrenData.success && (
           <p className="error-message">{childrenData.errorMessage || 'Failed to load children.'}</p>
@@ -388,7 +389,7 @@ function HistoryTab({ conceptId }: { conceptId: string }) {
     queryFn: () => kgGetConceptChangeHistory(conceptId),
   });
 
-  if (isLoading) return <p className="loading">Loading change history…</p>;
+  if (isLoading) return <Spinner label="Loading change history…" />;
   if (isError)   return <p className="error-message">Failed to load change history.</p>;
   if (!data)     return null;
   if (!data.success) {
@@ -429,9 +430,11 @@ interface SemanticsViewProps {
   conceptId: string;
   /** Leave out where there is nothing to go back to, as in the navigator. */
   onBack?: () => void;
+  /** Opens the navigator's tree down to this concept; left out in the navigator itself. */
+  onShowInNavigator?: () => void;
 }
 
-export function SemanticsView({ data, conceptName, conceptId, onBack }: SemanticsViewProps) {
+export function SemanticsView({ data, conceptName, conceptId, onBack, onShowInNavigator }: SemanticsViewProps) {
   const [activeTab, setActiveTab] = useState<ConceptDetailTab>('descriptions');
 
   const axiomCount = data.semantics.filter((s) => isAxiomPattern(s.patternName)).length;
@@ -457,6 +460,11 @@ export function SemanticsView({ data, conceptName, conceptId, onBack }: Semantic
         <div className="concept-identity">
           <h2 className="results-title">{conceptName}</h2>
           <p className="concept-id-display">Komet ID: {data.conceptId}</p>
+          {onShowInNavigator && (
+            <button type="button" className="show-in-navigator" onClick={onShowInNavigator}>
+              <span aria-hidden="true">⌖</span> Show in Navigator
+            </button>
+          )}
         </div>
         {data.conceptStamp && (
           <dl className="concept-stamp">

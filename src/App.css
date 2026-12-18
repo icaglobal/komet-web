@@ -1,5 +1,5 @@
+/* The whole window, less a margin: the navigator's tree and details, and the wide tables, use it. */
 #root {
-  max-width: 1280px;
   margin: 0 auto;
   padding: 2rem;
 }
@@ -492,6 +492,32 @@
 
 .descendants-button:hover {
   background-color: #5a6268;
+}
+
+.navigator-button {
+  background-color: #0f766e;
+  color: white;
+}
+
+.navigator-button:hover {
+  background-color: #115e59;
+}
+
+/* Komet desktop's crosshair: open the navigator down to this concept */
+.show-in-navigator {
+  margin-top: 0.4rem;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.85rem;
+  background: none;
+  border: 1px solid #0f766e;
+  border-radius: 4px;
+  color: #0f766e;
+  cursor: pointer;
+}
+
+.show-in-navigator:hover {
+  background-color: #0f766e;
+  color: white;
 }
 
 /* Semantics View */
@@ -2061,7 +2087,7 @@
 .patterns-layout {
   display: grid;
   /* The same column as the navigator's concept tree. */
-  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  grid-template-columns: var(--navigator-width, 300px) minmax(0, 1fr);
   gap: 1.5rem;
   align-items: start;
   text-align: left;
@@ -2618,10 +2644,12 @@
   width: 100%;
 }
 
+/* One left column for the switch, the concept tree and the Patterns list: the width the tree's
+   handle is dragged to (--navigator-width, set by the panel). */
+.navigator-switch-row,
 .navigator-layout {
   display: grid;
-  /* The same column as the Patterns list beside it, under Concepts | Patterns. */
-  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  grid-template-columns: var(--navigator-width, 300px) minmax(0, 1fr);
   gap: 1.5rem;
   align-items: start;
   text-align: left;
@@ -2633,19 +2661,69 @@
 }
 
 @media (max-width: 760px) {
+  .navigator-switch-row,
   .navigator-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.navigator-tree {
+.navigator-tree-frame {
   position: sticky;
   top: 1rem;
+  display: flex;
+  flex-direction: column;
   max-height: calc(100vh - 2rem);
-  overflow: auto;
   border: 1px solid #e5e7eb;
   border-radius: 6px;
+}
+
+.navigator-tree {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
   padding: 0.5rem;
+}
+
+/* The parent of what is scrolled into view, pinned over the top of the tree as Komet desktop
+   pins it. */
+.navigator-pinned {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  padding-top: 0.25rem;
+  padding-right: 0.5rem;
+  padding-bottom: 0.25rem;
+  background-color: #fff;
+  border-bottom: 1px solid #e5e7eb;
+  border-radius: 6px 6px 0 0;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+}
+
+/* Drag (or focus and use the arrow keys) to widen or narrow the hierarchy. */
+.navigator-resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: calc(-0.75rem - 3px);
+  width: 6px;
+  border-radius: 3px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.navigator-resize:hover,
+.navigator-resize:focus-visible {
+  background-color: #99d5cf;
+  outline: none;
+}
+
+@media (max-width: 760px) {
+  .navigator-resize {
+    display: none;
+  }
 }
 
 .navigator-tree ul {
@@ -2654,8 +2732,12 @@
   padding: 0;
 }
 
+/* A fixed width, centered over the column: widening the column moves it, not stretches it. */
 .navigator-switch {
-  display: inline-flex;
+  justify-self: center;
+  width: 16rem;
+  max-width: 100%;
+  display: flex;
   gap: 0.25rem;
   margin-bottom: 1rem;
   padding: 0.25rem;
@@ -2664,7 +2746,8 @@
 }
 
 .navigator-switch-option {
-  min-width: 7rem;
+  flex: 1;
+  min-width: 0;
   padding: 0.35rem 1rem;
   font-size: 0.95rem;
   background: none;
@@ -2689,8 +2772,9 @@
 
 .navigator-toggle {
   flex: none;
-  width: 1.3rem;
+  width: 1.4rem;
   padding: 0.4rem 0;
+  /* The full-size ▶ / ▼ the search results' match expander uses, at its size. */
   font-size: 0.8rem;
   line-height: 1.35;
   background: none;
@@ -2703,6 +2787,12 @@
   cursor: default;
 }
 
+/* Komet desktop's minus: a concept with no children */
+.navigator-toggle.leaf {
+  color: #9ca3af;
+  font-size: 0.95rem;
+}
+
 /* Rows as the Patterns list draws them: same padding, type, hover and pick. */
 .navigator-concept {
   flex: 1;
@@ -2711,6 +2801,11 @@
   font-size: 0.9rem;
   line-height: 1.35;
   text-align: left;
+  /* One line, as in Komet desktop: a name too long for the column ends in "…", and shows whole
+     on hover; the column's handle widens it. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   background: none;
   border: none;
   border-radius: 4px;
@@ -2830,4 +2925,48 @@
   background-color: #f8f9fa;
   border-radius: 4px;
   font-size: 0.8rem;
+}
+
+/* Loading: a spinning ring beside what is loading */
+.loading-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  color: #666;
+  font-style: italic;
+}
+
+.loading-status.small {
+  margin: 0.25rem 0;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+}
+
+.spinner {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 2px solid #cbd5e1;
+  border-top-color: #0f766e;
+  border-radius: 50%;
+  animation: spinner-turn 0.8s linear infinite;
+}
+
+.loading-status.small .spinner {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+@keyframes spinner-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+    border-color: #0f766e;
+  }
 }
