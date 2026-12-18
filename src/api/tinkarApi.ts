@@ -34,10 +34,10 @@ import type {
   LoginResponse,
 } from './types';
 import { clearSession, getSession, setSession, type SignedInAuthor } from './auth';
+import { SERVER_ORIGIN } from './config';
 
-const GR_API_BASE_URL = 'http://localhost:8085/api/ike/graphrag';
-const KG_API_BASE_URL = 'http://localhost:8085/api/ike/knowledgegraph';
-const SERVER_ORIGIN = 'http://localhost:8085';
+const GR_API_BASE_URL = `${SERVER_ORIGIN}/api/ike/graphrag`;
+const KG_API_BASE_URL = `${SERVER_ORIGIN}/api/ike/knowledgegraph`;
 const ADMIN_API_BASE_URL = `${SERVER_ORIGIN}/api/ike/admin`;
 const AUTH_API_BASE_URL = `${SERVER_ORIGIN}/api/auth`;
 
